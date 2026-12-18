@@ -6,7 +6,7 @@ issues:
     criteria:
       - id: 1
         text: src/digest/types.ts exports DigestRow and declares readNight
-        check: grep -q "export type DigestRow" src/digest/types.ts && grep -q "readNight" src/digest/types.ts && echo TYPES_OK
+        check: grep -q "export type DigestRow" src/digest/types.ts && grep -q "ReadNight" src/digest/types.ts && echo TYPES_OK
         expect: TYPES_OK
       - id: 2
         text: The repo typechecks

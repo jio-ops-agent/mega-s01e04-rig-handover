@@ -33,5 +33,4 @@ export type Night = {
 // null: no file for that night (the page answers 404). An empty file gives rows: [].
 export type ReadNight = (runsDir: string, night: string) => Night | null;
 
-// Implemented in src/digest/reader.ts as: export const readNight: ReadNight
-export declare function readNight(runsDir: string, night: string): Night | null;
+// Implemented in src/digest/reader.ts as `export const readNight: ReadNight`. Import it from there.
