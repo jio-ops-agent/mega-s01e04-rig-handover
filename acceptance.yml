@@ -1,0 +1,78 @@
+# Checks for the morning-digest issues. Each check runs from the repo root.
+# Run by the harness's issue-close checker before any issue closes.
+issues:
+  "1":
+    title: "Digest types: DigestRow and the readNight signature"
+    criteria:
+      - id: 1
+        text: src/digest/types.ts exports DigestRow and declares readNight
+        check: grep -q "export type DigestRow" src/digest/types.ts && grep -q "readNight" src/digest/types.ts && echo TYPES_OK
+        expect: TYPES_OK
+      - id: 2
+        text: The repo typechecks
+        check: pnpm -s typecheck && echo TYPECHECK_OK
+        expect: TYPECHECK_OK
+  "2":
+    title: "Run log reader"
+    criteria:
+      - id: 1
+        text: Reader tests pass
+        check: pnpm -s exec vitest run test/digest-reader.test.ts && echo READER_TESTS_OK
+        expect: READER_TESTS_OK
+      - id: 2
+        text: runs/2026-10-28.jsonl reads as 5 jobs and 1 bad line, sorted by job, 3 retries on fixtures/refresh, null owner kept
+        check: pnpm -s exec tsx scripts/acceptance.ts reader
+        expect: "rows=5 bad=1 order=digest/render,fixtures/refresh,lane/sync,notes/backup,rig/rotate-logs fixtures.retries=3 render.owner=null"
+      - id: 3
+        text: runs/ is unchanged since the template
+        check: git diff --exit-code 5742955 -- runs/ && echo RUNS_UNTOUCHED
+        expect: RUNS_UNTOUCHED
+  "3":
+    title: "Digest page: GET /digest/:night"
+    criteria:
+      - id: 1
+        text: /digest/2026-10-28 renders all 5 jobs sorted by job with the null owner as a dash; a missing night and a bad night are 404
+        check: pnpm -s exec tsx scripts/acceptance.ts page
+        expect: "status=200 jobs=5/5 sorted=true owner-dash=true missing=404 bad-night=404"
+  "4":
+    title: "Digest JSON: GET /api/digest/:night"
+    criteria:
+      - id: 1
+        text: The JSON for 2026-10-28 has the same jobs in the same order as the page
+        check: pnpm -s exec tsx scripts/acceptance.ts json
+        expect: "status=200 parity=same"
+  "5":
+    title: "Board links each night to its digest, with counts"
+    criteria:
+      - id: 1
+        text: Both nights on disk link to a digest that renders
+        check: pnpm -s exec tsx scripts/acceptance.ts board
+        expect: "links=2 rendered=2"
+  "6":
+    title: "Route tests for the digest page and JSON"
+    criteria:
+      - id: 1
+        text: pnpm test is green with the new route tests
+        check: pnpm -s test && test -f test/digest-routes.test.tsx && echo TESTS_OK
+        expect: TESTS_OK
+  "7":
+    title: "Preview for review"
+    criteria:
+      - id: 1
+        text: The public preview link serves the digest for 2026-10-28 with the lane marker in the banner
+        check: pnpm -s exec tsx scripts/acceptance.ts preview https://jio-ops-agent.github.io/mega-s01e04-rig-handover/
+        expect: "status=200 jobs=5/5 banner=marked"
+      - id: 2
+        text: The preview link and the issues were sent to the reviewer (course claim)
+        manual: true
+  "8":
+    title: "Take the lane marker off the preview"
+    criteria:
+      - id: 1
+        text: The same link shows the page with "no marker set"
+        check: pnpm -s exec tsx scripts/acceptance.ts clean https://jio-ops-agent.github.io/mega-s01e04-rig-handover/
+        expect: "status=200 jobs=5/5 banner=unmarked"
+      - id: 2
+        text: plan.md moved to docs/plans/done/ with its issue list
+        check: test ! -f plan.md && grep -l "^plan: morning-digest" docs/plans/done/*.md && echo PLAN_DONE
+        expect: PLAN_DONE
