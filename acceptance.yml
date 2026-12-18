@@ -74,5 +74,5 @@ issues:
         expect: "status=200 jobs=5/5 banner=unmarked"
       - id: 2
         text: plan.md moved to docs/plans/done/ with its issue list
-        check: test ! -f plan.md && grep -l "^plan: morning-digest" docs/plans/done/*.md && echo PLAN_DONE
+        check: 'test ! -f plan.md && grep -l "^plan: morning-digest" docs/plans/done/*.md && echo PLAN_DONE'
         expect: PLAN_DONE
