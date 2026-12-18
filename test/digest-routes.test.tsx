@@ -78,11 +78,13 @@ describe('GET /digest/:night (page)', () => {
 
   it('marks a row with 3+ retries or any fail with class warn', async () => {
     const html = await (await app().request(`/digest/${NIGHT_OK}`)).text();
+    // The attributes of the <tr> that holds a job's own cell, so one row's class can't leak into another's.
+    const rowAttrs = (job: string) => new RegExp(`<tr([^>]*)><td>${job.replace('/', '\\/')}</td>`).exec(html)?.[1];
     // a/job has 3 retries; c/job has a fail.
-    expect(html).toMatch(/<tr[^>]*class="[^"]*warn[^"]*"[^>]*>[\s\S]*?<td>a\/job<\/td>/);
-    expect(html).toMatch(/<tr[^>]*class="[^"]*warn[^"]*"[^>]*>[\s\S]*?<td>c\/job<\/td>/);
+    expect(rowAttrs('a/job')).toContain('warn');
+    expect(rowAttrs('c/job')).toContain('warn');
     // b/job is clean and must not be flagged.
-    expect(html).not.toMatch(/<tr[^>]*class="[^"]*warn[^"]*"[^>]*>[\s\S]*?<td>b\/job<\/td>/);
+    expect(rowAttrs('b/job')).toBe('');
   });
 
   it('says how many lines could not be read when there are bad lines', async () => {
